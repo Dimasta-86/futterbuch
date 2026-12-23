@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Futterbuch</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self' https://api.anthropic.com https://world.openfoodfacts.org; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Ernährungstagebuch für die Wettkampfvorbereitung: Kalorien, Nährstoffe, Gewicht und Form. Die Daten bleiben auf deinem Gerät.">
+<meta name="theme-color" content="#c9252b"><meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Futterbuch"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* Gleiche Farben und Schriften wie im Hantelbuch: kühler Stahl, dazu die Scheibenfarben. */
+:root{color-scheme:light;--bg:#eef1f3;--surface:#fbfcfc;--fg:#171d22;
+--muted:#5b6771;--line:#d3dade;--accent:#1d57b5;--on:#fff;
+--good:#15703f;--bad:#b3261e;--red:#c9252b;--blue:#1d57b5;--yellow:#e6b417;--green:#2a8a4a;
+--disp:"Saira Condensed","Arial Narrow",Arial,sans-serif;--warn:#fdeceb;--warnfg:#7d1a14;--info:#e2ecfb}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#12171b;--surface:#1b2228;--fg:#e9eef1;--muted:#9aa7b1;--line:#313b43;--accent:#7fb0ff;--on:#0d1a2e;--good:#6fd39a;--bad:#ff9c94;--blue:#4d8cf0;--warn:#3a1f1f;--warnfg:#ffc9c4;--info:#1c2d47}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#12171b;--surface:#1b2228;--fg:#e9eef1;--muted:#9aa7b1;--line:#313b43;--accent:#7fb0ff;--on:#0d1a2e;--good:#6fd39a;--bad:#ff9c94;--blue:#4d8cf0;--warn:#3a1f1f;--warnfg:#ffc9c4;--info:#1c2d47}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 Figtree,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 16px calc(110px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+h1,h2,h3{font-family:var(--disp);font-weight:700;margin:0;line-height:1.1}
+h1{font-size:34px;text-transform:uppercase}h2{font-size:24px}h3{font-size:19px}
+p{margin:0}.muted{color:var(--muted);font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:6px;border:1px solid var(--line);background:none;padding:8px 14px;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.go{background:var(--accent);color:var(--on);border-color:var(--accent);font:700 20px/1 var(--disp)}
+.btn{display:grid;place-items:center;min-height:44px;border:1px solid var(--line);border-radius:6px;padding:8px 14px;font-weight:600;color:inherit;text-decoration:none}
+.plain{border:0;color:var(--accent);padding:8px 6px}
+input,select,textarea{width:100%;min-height:44px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
+textarea{min-height:110px;resize:vertical}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+label{display:grid;gap:4px;font-weight:600;font-size:14px;align-content:end}
+section.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.view{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>.grow{flex:1 1 150px}
+.warn{border-left:0;background:var(--warn);color:var(--warnfg);border-radius:6px;padding:10px 12px;font-size:15px}
+.info{background:var(--info);border-radius:6px;padding:10px 12px;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header a{color:var(--accent);font-weight:600;padding:10px 0}
+nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;padding-inline:4px;max-width:220px;border:0;font:700 19px/1 var(--disp);color:var(--muted)}
+nav button[aria-current=page]{background:var(--accent);color:var(--on)}
+</style>
+<header><h1>Futterbuch</h1><a data-only="claude" href="https://claude.ai/artifact/WEJYp6kx1uCQZRFqMJpkbw" target="_blank" rel="noopener">Zum Hantelbuch</a><a data-only="web" hidden href="../hantelbuch/">Zum Hantelbuch</a></header>
+<div class="info" id="install" hidden><p><b>Leg die App zuerst auf deinen Startbildschirm.</b> iPhone: in Safari auf Teilen, dann „Zum Home-Bildschirm“. Android: in Chrome auf ⋮, dann „App installieren“. Trag deine Daten erst danach ein, denn die installierte App speichert auf dem iPhone getrennt von Safari.</p><button class="plain" id="tip-x">Verstanden</button></div>
+<p class="info" id="notice">Deine Daten werden geladen …</p>
+
+<main class="view" id="v-tag">
+<style>
+.days{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}
+.days button{font-size:22px;padding:0}
+.hero{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:24px;align-items:center}
+#plate{width:100%;display:block}
+#plate text{text-anchor:middle;font-family:var(--disp);font-weight:700}
+.mac{display:grid;gap:14px}
+.mac div>span{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.track{display:block;height:12px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
+.track i{display:block;height:100%}
+@media(max-width:560px){.hero{grid-template-columns:minmax(0,1fr);gap:16px}#plate{max-width:270px;margin:auto}}
+</style>
+<div class="days"><button id="prev" aria-label="Tag zurück">‹</button><h2 id="day-name">Heute</h2><button id="next" aria-label="Tag vor">›</button></div>
+<div class="hero"><svg id="plate" viewBox="0 0 300 300" role="img" aria-label="Kalorien"></svg><div class="mac" id="macros"></div></div>
+<button id="train" hidden></button>
+<p class="muted" id="minor"></p>
+
+<section class="card" id="add">
+<style>
+.photo{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;border-radius:6px;background:var(--red);color:#fff;font:700 23px/1 var(--disp);cursor:pointer}
+.photo:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.photo.second{background:none;color:var(--fg);border:2px solid var(--fg);min-height:52px;font-size:20px;padding:6px 10px;text-align:center}
+.photo input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.manual{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px}
+.manual button{grid-column:1/-1}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.chips button{flex:none;font-size:14px;font-weight:500}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:6px}
+.item{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px}
+.item .top{display:grid;grid-template-columns:minmax(0,1fr) 84px 44px;gap:8px}
+.item .top button{padding:0;font-size:20px;color:var(--muted)}
+.item details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin-top:8px}
+.item summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:14px;padding:10px 0}
+</style>
+<h2>Essen eintragen</h2>
+<label class="photo" id="photo-label"><svg width="28" height="24" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 6h6l2-4h8l2 4h6v16H2z"/><circle cx="14" cy="13.5" r="4.8"/></svg>Essen fotografieren<input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+<button class="photo second" id="scan-go" data-only="web" hidden>Barcode scannen</button>
+<label class="photo second" id="ean-label"><svg width="28" height="22" viewBox="0 0 28 22" fill="currentColor" aria-hidden="true"><path d="M1 1h3v20H1zM6 1h1.5v20H6zM9.500 1h3v20h-3zM15 1h1.500v20H15zM18.500 1H21v20h-2.500zM23 1h1.200v20H23zM26 1h1.500v20H26z"/></svg>Barcode vom Foto<input id="ean-file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<div class="info" id="label-box" hidden><p id="label-text" style="margin-bottom:10px"></p><div class="row"><label class="photo second grow" id="label-photo">Nährwerttabelle fotografieren<input id="label-file" type="file" accept="image/jpeg,image/png,image/webp"></label><button id="label-hand">Von Hand eintragen</button><button id="label-cancel">Abbrechen</button></div></div>
+<div id="photo-off" hidden><p class="muted" data-only="claude">Die Foto-Analyse ist in dieser Ansicht nicht verfügbar. Von Hand eintragen geht trotzdem.</p><p class="muted" data-only="web" hidden>Essen per Foto auswerten geht mit einem eigenen Claude-Schlüssel. <button class="plain" id="to-key">Einrichten</button></p></div>
+<div id="photo-box" hidden>
+  <div class="thumbs" id="thumbs"></div>
+  <label style="margin-block:10px">Hinweis (optional, macht es genauer)<input id="photo-note" maxlength="300" placeholder="z. B. 200 g Reis, mit 1 EL Öl gebraten"></label>
+  <div class="row"><button class="go grow" id="analyze">Foto auswerten</button><button id="photo-cancel">Abbrechen</button></div>
+</div>
+<div class="info row" id="busy" hidden><span class="grow" id="busy-text" role="status"></span><button id="busy-stop">Stopp</button></div>
+<form class="manual" id="manual" autocomplete="off">
+  <label>Oder von Hand<input id="m-name" list="foods" maxlength="80" placeholder="z. B. Magerquark" required></label><datalist id="foods"></datalist>
+  <label>Gramm<input id="m-g" inputmode="decimal" placeholder="250" required></label>
+  <button type="submit">Hinzufügen</button>
+</form>
+<div id="recent-box" hidden><p class="muted" style="margin-bottom:6px">Wieder essen</p><div class="chips" id="recent"></div></div>
+</section>
+
+<section class="card" id="draft" hidden>
+<h2 id="draft-title">Prüfen und speichern</h2>
+<p class="muted" id="draft-note"></p>
+<div id="items"></div>
+<label>Mahlzeit<select id="meal"><option>Frühstück</option><option>Mittagessen</option><option>Abendessen</option><option>Snack</option><option>Vor dem Training</option><option>Nach dem Training</option></select></label>
+<p id="draft-sum" style="font:700 22px var(--disp)"></p>
+<div class="row"><button class="go grow" id="draft-save">Speichern</button><button id="draft-cancel">Verwerfen</button></div>
+<details id="rec-form"><summary style="cursor:pointer;font-weight:600;color:var(--accent);padding:8px 0">Als Rezept speichern</summary>
+<div class="two" style="margin-bottom:12px"><label>Name<input id="rec-name" maxlength="60" placeholder="z. B. Chili mit Reis"></label><label>Portionen<input id="rec-n" inputmode="numeric" placeholder="5"></label><label>Fertig gekocht in g (optional)<input id="rec-g" inputmode="decimal" placeholder="2400"></label></div>
+<button id="rec-save" type="button">Rezept speichern</button></details>
+</section>
+
+<section class="card">
+<style>
+.rec{border-top:1px solid var(--line);padding-block:12px;display:grid;gap:8px}
+</style>
+<h2>Rezepte und Meal-Prep</h2><div id="recipes"></div></section>
+
+<section class="card">
+<style>
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-top:1px solid var(--line);padding-block:4px}
+.entry button{border:0;padding:4px 0;font-weight:500;text-align:left}.entry b{font-weight:600;overflow-wrap:anywhere}
+.entry .x{font-size:20px;text-align:center;color:var(--muted)}
+.entry .kc{font-variant-numeric:tabular-nums;font-weight:600}
+.meal{display:flex;justify-content:space-between;margin-top:14px;padding-bottom:6px}.meal:first-child{margin-top:0}
+</style>
+<h2>Gegessen</h2><div id="list"></div></section>
+
+<section class="card">
+<style>
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:170px;position:relative}
+.week button{border:0;padding:0;display:grid;grid-template-rows:1fr auto;gap:4px;font-size:13px;height:100%;color:var(--muted)}
+.week button[aria-current=date]{color:var(--fg);text-decoration:underline}
+.week span{display:flex;align-items:flex-end;background:linear-gradient(var(--line),var(--line)) 0 100%/100% 80% no-repeat;border-radius:4px;overflow:hidden}
+.week i{display:block;width:100%;background:var(--red)}
+</style>
+<h2 id="week-title">Diese Woche</h2><div class="week" id="week"></div><p id="week-text"></p></section>
+</main>
+
+<main class="view" id="v-gewicht" hidden>
+<style>
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+.big dt{font-size:14px;color:var(--muted)}.big dd{margin:0;font:700 clamp(25px,7vw,38px)/1.1 var(--disp)}
+.chart svg{display:block;width:100%}.chart text{font-size:13px;fill:var(--muted)}
+.wl{display:grid;grid-template-columns:1fr auto 44px;align-items:center;border-top:1px solid var(--line);gap:12px}.wl button{border:0;padding:0;color:var(--muted);font-size:20px}
+ol{margin:0;padding-left:22px;display:grid;gap:7px}
+</style>
+<dl class="big" id="w-stats"></dl>
+<section class="card"><h2>Gewichtsverlauf</h2><div class="chart" id="chart"></div><p class="muted">Punkte sind einzelne Messungen, die Linie ist der Durchschnitt aus 7 Tagen. Achte auf die Linie, denn Wasser und Salz verschieben das Gewicht täglich.</p><p class="warn" id="fast" hidden></p></section>
+<section class="card"><h2>Gewicht eintragen</h2><form class="row" id="w-form" autocomplete="off"><label class="grow">Gewicht in kg<input id="w-kg" inputmode="decimal" placeholder="82,4" required></label><label class="grow">Datum (leer: heute)<input id="w-date" type="date"></label><button class="go">Speichern</button></form></section>
+<section class="card"><h2>Aus Apple Health übernehmen</h2>
+<p>Kopiere deine Gewichte mit einem Kurzbefehl und füge sie hier ein. Doppelte Tage werden nicht doppelt gezählt.</p>
+<div class="row" data-only="web" hidden><a class="btn grow" href="shortcuts://run-shortcut?name=Gewicht%20kopieren">1. Kurzbefehl starten</a><button class="go grow" id="clip">2. Einfügen</button></div>
+<label>Kopierte Gewichte<textarea id="h-text" placeholder="23.12.2026; 82,4&#10;22.12.2026; 82,7"></textarea></label>
+<button class="go" id="h-go">Übernehmen</button><p id="h-msg" role="status"></p>
+<details><summary style="cursor:pointer;font-weight:600;color:var(--accent);padding:8px 0">Kurzbefehl einmalig einrichten</summary>
+<ol><li>Öffne auf dem iPhone die App „Kurzbefehle“ und lege mit + einen neuen an.</li><li>Suche nach „Health“ und füge die Aktion hinzu, die Health-Messungen sucht. Typ: Gewicht. Sortieren nach Startdatum, neueste zuerst. Begrenzen auf 30.</li><li>Füge „Mit jedem wiederholen“ hinzu.</li><li>Lege in die Wiederholung die Aktion „Text“. Schreib hinein: Startdatum des Objekts, ein Semikolon, dann den Wert des Objekts. Beides wählst du als Variable „Objekt wiederholen“ aus.</li><li>Füge nach dem Ende der Wiederholung „Text kombinieren“ mit neuen Zeilen hinzu.</li><li>Füge „In die Zwischenablage kopieren“ hinzu und nenne den Kurzbefehl „Gewicht kopieren“.</li><li>Starte ihn und erlaube den Zugriff auf Health. Dann hier einfügen.</li></ol>
+<p class="muted" style="margin-top:8px">Die Namen können je nach iOS-Version etwas anders lauten.</p></details></section>
+<section class="card"><h2>Messungen</h2><div id="w-list"></div><button id="w-more" hidden>Alle anzeigen</button></section>
+</main>
+
+<main class="view" id="v-form" hidden>
+<style>
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.shots label{position:relative;display:grid;place-items:center;align-content:center;text-align:center;aspect-ratio:3/4;border:2px dashed var(--line);border-radius:6px;cursor:pointer;overflow:hidden;font:700 18px var(--disp)}
+.shots label:has(:focus-visible){outline:2px solid var(--accent)}
+.shots input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pair figure{margin:0;display:grid;gap:8px;align-content:start}
+.pair .pic{aspect-ratio:3/4;background:var(--bg);border-radius:6px;overflow:hidden;display:grid;place-items:center;text-align:center}
+.pair img{width:100%;height:100%;object-fit:cover}
+.seg{display:flex}.seg button{flex:1;border-radius:0;padding:8px 4px}.seg button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+</style>
+<p class="info" id="f-due"></p>
+<section class="card"><h2>Neuer Form-Check</h2>
+<div class="shots"><label>Vorne<input id="s-vorne" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Seite<input id="s-seite" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Hinten<input id="s-hinten" type="file" accept="image/jpeg,image/png,image/webp"></label></div>
+<p class="muted">Am besten morgens, gleiches Licht, gleicher Abstand und gleiche Pose. Den Bauch misst du auf Höhe des Nabels, entspannt ausgeatmet.</p>
+<form id="f-form" class="row" autocomplete="off"><label class="grow">Bauchumfang in cm<input id="f-waist" inputmode="decimal" placeholder="86,5"></label><label class="grow">Datum (leer: heute)<input id="f-date" type="date"></label><button class="go" id="f-save">Speichern</button></form>
+<p class="muted" data-only="claude">Die Fotos liegen in deinem privaten Bereich dieser App. Claude wertet sie nicht aus.</p><p class="muted" data-only="web" hidden>Die Fotos bleiben auf diesem Gerät. Sie werden nirgendwohin geschickt.</p></section>
+<section class="card" id="cmp" hidden><h2>Vergleich</h2><div class="seg" id="pose"><button data-p="vorne">Vorne</button><button data-p="seite">Seite</button><button data-p="hinten">Hinten</button></div>
+<div class="pair"><figure><select id="c-a" aria-label="Erstes Datum"></select><div class="pic" id="pic-a"></div></figure><figure><select id="c-b" aria-label="Zweites Datum"></select><div class="pic" id="pic-b"></div></figure></div><p id="c-text"></p></section>
+<section class="card"><h2>Bauchumfang</h2><div class="chart" id="waist"></div></section>
+<section class="card"><h2>Kraft und Gewicht</h2>
+<div id="k-box" hidden><label>Übung<select id="k-ex"></select></label><div class="chart" id="power" style="margin-top:12px"></div><p class="muted">Veränderung in Prozent seit dem ersten gemeinsamen Tag. <b style="color:var(--blue)">Blau</b> ist dein Kraftwert, <b style="color:var(--red)">Rot</b> dein Gewicht.</p></div>
+<p id="k-text"></p>
+<button class="go" id="k-direct" hidden>Direkt aus dem Hantelbuch laden</button>
+<label class="photo second">Hantelbuch-Sicherung laden<input id="k-file" type="file" accept=".json,application/json"></label>
+<p class="muted">In der installierten Hantelbuch-App: oben auf deinen Namen tippen, dann „Sicherung herunterladen“. Die Datei lädst du hier. Mach das ab und zu neu, damit die Kurve aktuell bleibt.</p><p id="k-msg" role="status"></p></section>
+<section class="card"><h2>Alle Form-Checks</h2><div id="f-list"></div></section>
+</main>
+
+<main class="view" id="v-plan" hidden>
+<p class="info" id="welcome" hidden>Trag zuerst deine Daten ein. Daraus berechnet die App, wie viel du am Tag und in der Woche essen darfst.</p>
+<section class="card" id="result" hidden><h2 id="r-title"></h2><dl class="big" id="r-big"></dl><p id="r-text"></p><p class="warn" id="r-warn" hidden></p></section>
+<section class="card" id="adapt" hidden><h2>Dein echter Verbrauch</h2><p id="a-text"></p><div class="row"><button class="go" id="a-use">Übernehmen</button><button id="a-reset">Wieder schätzen lassen</button></div></section>
+<form class="card" id="p-form" style="display:contents" autocomplete="off">
+<section class="card"><h2>Deine Daten</h2><div class="two">
+<label>Geschlecht<select id="p-sex"><option value="m">Mann</option><option value="w">Frau</option></select></label>
+<label>Alter<input id="p-age" inputmode="numeric" required></label>
+<label>Größe in cm<input id="p-cm" inputmode="numeric" required></label>
+<label>Gewicht in kg<input id="p-kg" inputmode="decimal" required></label></div>
+<label>Alltag und Training<select id="p-act"><option value="1.4">Viel Sitzen, 1–2× Training pro Woche</option><option value="1.55" selected>Viel Sitzen, 3–5× Training pro Woche</option><option value="1.7">Viel auf den Beinen, 3–5× Training</option><option value="1.85">Körperliche Arbeit und 5× Training oder mehr</option></select></label></section>
+<section class="card"><h2>Wettkampf und Ziel</h2><div class="two">
+<label>Wettkampfdatum (wenn bekannt)<input id="p-date" type="date"></label>
+<label>Zielgewicht in kg (optional)<input id="p-goal" inputmode="decimal"></label></div>
+<label>Phase<select id="p-phase"><option value="cut">Diät: abnehmen</option><option value="hold">Gewicht halten</option><option value="bulk">Aufbau: langsam zunehmen</option></select></label>
+<label id="rate-l">Tempo der Diät<select id="p-rate"><option value="0.5">Langsam: 0,5 % vom Körpergewicht pro Woche</option><option value="0.7" selected>Mittel: 0,7 % pro Woche</option><option value="1">Schnell: 1 % pro Woche</option></select></label>
+<div class="two"><label>Eiweiß in g pro kg<input id="p-prot" inputmode="decimal" value="2,2"></label><label>Fett in g pro kg<input id="p-fat" inputmode="decimal" value="0,8"></label></div>
+<p class="muted">Kohlenhydrate füllen den Rest auf.</p></section>
+<section class="card"><style>.wdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;border:0;padding:0;margin:0}.wdays legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}.wdays label{place-items:center;align-content:center;min-height:44px;border:1px solid var(--line);border-radius:6px;cursor:pointer}.wdays input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.wdays label:has(:checked){background:var(--accent);color:var(--on)}.wdays label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}</style>
+<h2>Trainingstage</h2><p>An Trainingstagen gibt es mehr Kohlenhydrate, an Ruhetagen weniger. Dein Wochenziel bleibt gleich. Ohne Auswahl ist jeder Tag gleich.</p>
+<fieldset class="wdays" id="wdays"><legend>Du trainierst meistens am</legend></fieldset>
+<label>Mehr Kohlenhydrate pro Trainingstag in g<input id="p-extra" inputmode="numeric" value="50"></label>
+<button class="go">Plan speichern</button></section></form>
+<section class="card" id="key-card" data-only="web" hidden><h2>Foto-Analyse einrichten</h2>
+<p>Zum Auswerten von Essensfotos braucht die App einen eigenen Claude-API-Schlüssel. Den legst du in der <a style="color:var(--accent)" href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a> an. Er kostet extra, dein normales Claude-Abo zählt dafür nicht. Setz dort ein niedriges Ausgabenlimit.</p>
+<form id="key-form" class="row" autocomplete="off"><label class="grow">API-Schlüssel<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…"></label><button class="go">Speichern</button></form>
+<p class="muted">Der Schlüssel bleibt auf diesem Gerät und steht nie in der Sicherung. Deine Fotos gehen damit direkt an Anthropic. Gib ihn nur hier ein und schick ihn niemandem.</p>
+<div class="row"><p class="grow" id="k-state"></p><button id="key-del" hidden>Schlüssel löschen</button></div></section>
+<section class="card"><h2>Sicherung</h2><p data-only="web" hidden>Deine Daten liegen nur auf diesem Gerät. Lade ab und zu eine Sicherung herunter, sonst sind sie weg, wenn du die App löschst oder das Handy wechselst.</p><p data-only="claude">Mit einer Sicherung nimmst du deine Daten in die installierte App auf dem Handy mit.</p>
+<div class="row"><button class="go grow" id="b-save">Sicherung herunterladen</button><label class="photo second grow">Sicherung laden<input id="b-file" type="file" accept=".json,application/json"></label></div>
+<p class="muted">Beim Laden werden Einträge mit gleichem Tag überschrieben, alles andere bleibt. In der Datei stehen auch deine Form-Fotos.</p><p class="muted" id="b-info"></p><p id="b-msg" role="status"></p></section>
+<p class="muted" data-only="web" hidden>Produktdaten beim Barcode: <a style="color:var(--accent)" href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>, Lizenz ODbL. Dabei wird nur der Barcode übertragen.</p>
+<p class="muted">Alle Werte sind Schätzungen und ersetzen keine ärztliche Beratung. Bei Vorerkrankungen, Medikamenten, Schwindel oder Kreislaufproblemen sprich mit einem Arzt, bevor du weitermachst.</p>
+</main>
+</div>
+<style>
+#toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);border-radius:8px;padding:6px 16px;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 32px);min-height:44px}
+#toast button{border:0;text-decoration:underline;padding:4px}
+</style>
+<div id="toast" role="status" hidden><span></span><button hidden>Rückgängig</button></div>
+<style>
+#scan{border:0;border-radius:10px;padding:0;width:min(560px,calc(100vw - 24px));background:#12171b;color:#fff}#scan::backdrop{background:rgba(0,0,0,.7)}
+#scan .v{position:relative}#cam{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}#scan .v::after{content:"";position:absolute;left:8%;right:8%;top:50%;height:3px;background:#c9252b}
+#scan>div:last-child{padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+</style>
+<dialog id="scan" aria-label="Barcode scannen"><div class="v"><video id="cam" playsinline muted></video></div><div><span>Halte den Strichcode auf die Linie.</span><button id="scan-stop">Schließen</button></div></dialog>
+<nav><button data-tab="tag">Essen</button><button data-tab="gewicht">Gewicht</button><button data-tab="form">Form</button><button data-tab="plan">Plan</button></nav>
+
+<script src="app.js"></script>
+</body>
+</html>
